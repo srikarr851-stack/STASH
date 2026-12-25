@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original mark: a neon juice drop with a bolt cut out, wrapped by an aura arc. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path android:pathData="M54,25 C54,25 73,46.5 73,56 A19,19 0 0 1 35,56 C35,46.5 54,25 54,25 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="40" android:startY="30"
+                android:endX="70" android:endY="74">
+                <item android:color="#E6FF9C" android:offset="0" />
+                <item android:color="#C6FF3D" android:offset="0.55" />
+                <item android:color="#7FB916" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <path
+        android:pathData="M57,36 L44.5,54 h9.2 l-2.4,12.5 L66,49.5 h-9.2 Z"
+        android:fillColor="#0E0E10" />
+
+    <path
+        android:pathData="M54,15 A39,39 0 0 1 93,54"
+        android:strokeColor="#FF3D9A"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+
+    <path
+        android:pathData="M54,93 A39,39 0 0 1 15,54"
+        android:strokeColor="#3DF5FF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+
+    <path
+        android:pathData="M86,30 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0"
+        android:fillColor="#FF3D9A" />
+</vector>

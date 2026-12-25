@@ -1,0 +1,16 @@
+# deps
+node_modules/
+# build output (CI rebuilds both)
+dist/
+android/app/src/main/assets/public/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+# misc
+.idea/
+*.iml
+.DS_Store
+*.log

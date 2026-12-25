@@ -1,0 +1,11 @@
+{
+  "appId": "com.stash.app",
+  "appName": "Stash",
+  "webDir": "dist",
+  "backgroundColor": "#0E0E10",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

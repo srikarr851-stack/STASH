@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#0E0E10</color>
+    <color name="splash_bg">#0E0E10</color>
+    <color name="colorPrimary">#C6FF3D</color>
+    <color name="colorPrimaryDark">#0E0E10</color>
+    <color name="colorAccent">#FF3D9A</color>
+    <color name="stash_bg">#0E0E10</color>
+    <color name="stash_panel">#18181C</color>
+    <color name="stash_text">#F4F4F6</color>
+</resources>
