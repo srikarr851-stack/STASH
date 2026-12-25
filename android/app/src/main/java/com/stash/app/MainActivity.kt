@@ -6,7 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.EdgeToEdge
+import androidx.core.view.WindowCompat
 import com.getcapacitor.BridgeActivity
 
 /**
@@ -25,7 +25,10 @@ class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         registerPlugin(StashPlugin::class.java)
         super.onCreate(savedInstanceState)
-        EdgeToEdge.enable(this)
+        // edge-to-edge so the cutout insets are real and the UI can run to the edges
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
         handleIntent(intent)
     }
 

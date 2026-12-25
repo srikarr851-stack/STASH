@@ -331,10 +331,10 @@ class ShelfView(
             cardH = dp(74f)
             cardGap = dp(9f)
             undoRect.set(panelRect.left + dp(16f), panelRect.bottom - dp(60f), panelRect.right - dp(16f), panelRect.bottom - dp(18f))
-            return Layout(w, h)
+            return Layout(w, h, RectF(searchRect))
         }
 
-        class Layout(val w: Float, val h: Float)
+        class Layout(val w: Float, val h: Float, val searchRect: RectF)
 
         private fun contentHeight(): Float = visible.size * (cardH + cardGap)
 

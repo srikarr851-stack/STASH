@@ -175,7 +175,7 @@ class StashPlugin : Plugin() {
     @PluginMethod
     fun setFeature(call: PluginCall) {
         val feature = call.getString("feature") ?: return call.reject("feature required")
-        val enabled = call.getBool("enabled") ?: false
+        val enabled = call.getBoolean("enabled") ?: false
         when (feature) {
             "juice" -> prefs.juiceEnabled = enabled
             "aura" -> prefs.auraEnabled = enabled
@@ -364,7 +364,7 @@ class StashPlugin : Plugin() {
     @PluginMethod
     fun setPinned(call: PluginCall) {
         val id = call.getString("id") ?: return call.reject("id required")
-        val pinned = call.getBool("pinned") ?: false
+        val pinned = call.getBoolean("pinned") ?: false
         io.execute {
             store.setPinned(id, pinned)
             StashBus.emit("items")
