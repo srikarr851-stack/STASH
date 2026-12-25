@@ -57,21 +57,20 @@ class StashService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        startForeground(NOTIFICATION_ID, createNotification())
+        val notification = createNotification()
+        startForeground(NOTIFICATION_ID, notification)
 
-        // Register receivers
-        val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_POWER_CONNECTED)
-            addAction(Intent.ACTION_POWER_DISCONNECTED)
-            addAction(Intent.ACTION_BATTERY_CHANGED)
-        }
+        val filter = IntentFilter()
+        filter.addAction(Intent.ACTION_POWER_CONNECTED)
+        filter.addAction(Intent.ACTION_POWER_DISCONNECTED)
+        filter.addAction(Intent.ACTION_BATTERY_CHANGED)
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(powerReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
             registerReceiver(powerReceiver, filter)
         }
 
-        // Initialize overlays based on enabled features
         initializeOverlays()
     }
 
@@ -96,7 +95,9 @@ class StashService : Service() {
         super.onDestroy()
         try {
             unregisterReceiver(powerReceiver)
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            // Ignore
+        }
         destroyOverlays()
     }
 
@@ -140,10 +141,11 @@ class StashService : Service() {
     private fun updateBatteryLevel(context: Context) {
         val ifilter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
         val batteryStatus = context.registerReceiver(null, ifilter)
-        currentBatteryLevel = batteryStatus?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0
+        val level = batteryStatus?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0
         val scale = batteryStatus?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
-        currentBatteryLevel = if (scale > 0) (currentBatteryLevel * 100) / scale else currentBatteryLevel
-        isCharging = batteryStatus?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) == BatteryManager.BATTERY_STATUS_CHARGING
+        currentBatteryLevel = if (scale > 0) (level * 100) / scale else level
+        val status = batteryStatus?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+        isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING
     }
 
     private fun updateAuraRing() {
@@ -156,10 +158,9 @@ class StashService : Service() {
                 CHANNEL_ID,
                 getString(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = getString(R.string.notification_channel_description)
-                setShowBadge(false)
-            }
+            )
+            channel.description = getString(R.string.notification_channel_description)
+            channel.setShowBadge(false)
             val manager = getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(channel)
         }

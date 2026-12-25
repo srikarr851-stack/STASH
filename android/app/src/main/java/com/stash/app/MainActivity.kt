@@ -5,8 +5,7 @@ import com.getcapacitor.BridgeActivity
 
 class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        // Register custom plugin
         registerPlugin(com.stash.app.plugins.StashPlugin::class.java)
+        super.onCreate(savedInstanceState)
     }
 }

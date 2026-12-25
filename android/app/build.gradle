@@ -1,4 +1,5 @@
 apply plugin: 'com.android.application'
+apply plugin: 'kotlin-android'
 
 android {
     namespace "com.stash.app"
@@ -28,6 +29,10 @@ android {
         targetCompatibility JavaVersion.VERSION_21
     }
     
+    kotlinOptions {
+        jvmTarget = '21'
+    }
+    
     buildFeatures {
         buildConfig true
     }
@@ -52,7 +57,7 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     
     // Kotlin
-    implementation "org.jetbrains.kotlin:kotlin-stdlib:2.0.21"
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
     
     // Testing
     testImplementation "junit:junit:$junitVersion"
