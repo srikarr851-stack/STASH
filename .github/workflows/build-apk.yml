@@ -61,31 +61,27 @@ jobs:
           cd android
           gradle wrapper --gradle-version 8.11.1
           chmod +x gradlew
+          set +e
           ./gradlew assembleDebug --stacktrace --no-daemon 2>&1 | tee gradle-build.log
-          BUILD_STATUS=${PIPESTATUS[0]}
-          # Write summary to GITHUB_STEP_SUMMARY
-          echo "## Build Result" >> $GITHUB_STEP_SUMMARY
-          echo "Exit code: $BUILD_STATUS" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### Last 100 lines" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          tail -100 gradle-build.log >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### Errors" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          grep -iE "error|FAILED|exception|Could not|incompatible|unresolved" gradle-build.log | head -40 >> $GITHUB_STEP_SUMMARY || true
-          echo '```' >> $GITHUB_STEP_SUMMARY
+          BUILD_STATUS=$?
+          set -e
+          
+          # Create annotations from error lines
+          if [ $BUILD_STATUS -ne 0 ]; then
+            echo "BUILD FAILED with exit code $BUILD_STATUS"
+            echo "::error file=android/build.gradle::Build failed"
+            
+            # Output errors as annotations (limited to 10)
+            grep -niE "error:|FAILED|exception|Could not|incompatible|unresolved|cannot find|not found" gradle-build.log | head -10 | while IFS= read -r line; do
+              echo "::error file=android/build.gradle::$(echo $line | tr -d '\n')"
+            done
+            
+            # Also output last 80 lines
+            echo "=== LAST 80 LINES OF BUILD LOG ==="
+            tail -80 gradle-build.log
+            echo "=== END OF BUILD LOG ==="
+          fi
           exit $BUILD_STATUS
-      
-      - name: Upload build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log
-          path: android/gradle-build.log
-          retention-days: 7
-          if-no-files-found: ignore
       
       - name: Upload APK
         if: success()
