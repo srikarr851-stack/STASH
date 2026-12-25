@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="1024" height="1024">
+  <defs>
+    <linearGradient id="lime" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E6FF9C"/><stop offset=".55" stop-color="#C6FF3D"/><stop offset="1" stop-color="#7FB916"/>
+    </linearGradient>
+    <linearGradient id="cyanish" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3DF5FF" stop-opacity=".9"/><stop offset="1" stop-color="#3DF5FF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="limeSoft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C6FF3D" stop-opacity=".16"/><stop offset="1" stop-color="#C6FF3D" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" fill="#0E0E10"/>
+  
+  <rect x="4" y="4" width="56" height="56" rx="17" fill="#14141A" stroke="#2A2A32" stroke-width="1"/>
+  <path d="M32 12c0 0 15 16 15 23.4A15 15 0 0 1 17 35.4C17 28 32 12 32 12Z" fill="url(#lime)"/>
+  <path d="M34 24.5 25.5 37h6.2l-1.8 8.4L39 33.2h-6.3Z" fill="#0E0E10"/>
+  <circle cx="32" cy="32" r="27.2" fill="none" stroke="#FF3D9A" stroke-opacity=".6" stroke-width="1.3"
+          stroke-dasharray="42 130" stroke-linecap="round" transform="rotate(-38 32 32)"/>
+  <circle cx="53.6" cy="20" r="2.3" fill="#FF3D9A"/>
+  <circle cx="10.4" cy="45.6" r="1.7" fill="#3DF5FF"/>
+</svg>

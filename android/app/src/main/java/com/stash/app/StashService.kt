@@ -368,10 +368,7 @@ class StashService : Service() {
 
     private fun rebuildAura() {
         removeAura()
-        if (!prefs.auraEnabled) {
-            auraView?.setBattery(level, charging)
-            return
-        }
+        if (!prefs.auraEnabled) return
         val view = AuraRingView(this, prefs)
         val usePill = prefs.auraX < 0 && !(prefs.hasCutout && prefs.cutoutX > 0f)
         view.setFallback(usePill)

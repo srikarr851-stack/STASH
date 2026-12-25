@@ -6,7 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.view.View
 import com.stash.app.Skin
 import com.stash.app.StashPrefs
@@ -265,6 +264,5 @@ class AuraRingView(context: Context, private val prefs: StashPrefs) : View(conte
     companion object {
         fun pillWidth(ctx: Context): Int = (104 * ctx.resources.displayMetrics.density).toInt()
         fun pillHeight(ctx: Context): Int = (34 * ctx.resources.displayMetrics.density).toInt()
-        val UNUSED: Typeface = Typeface.DEFAULT
     }
 }

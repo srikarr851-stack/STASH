@@ -295,7 +295,6 @@ class ShelfView(
         fun rebuild() {
             val q = query.trim().lowercase()
             visible = items
-                .filter { it.optString("type") != "image" || true }
                 .filter {
                     if (q.isEmpty()) true
                     else (it.optString("text") + " " + it.optString("url")).lowercase().contains(q)

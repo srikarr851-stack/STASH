@@ -10,6 +10,8 @@ the phone.
 | **Aura Ring** | Battery arc drawn around the camera cutout, read from `DisplayCutout` with manual X/Y/radius/thickness calibration and a fallback pill when the display has no cutout. Lime above 50 %, amber 21–50 %, hot pink at ≤ 20 %. Breathes while charging, sparkles at 100 %, **never blocks touches**. |
 | **Edge Shelf** | Swipe the jelly handle and a native shelf slides out: text, links and images. Add via the Android share sheet, the paste button or drag-and-drop. Tap to copy, long-press to drag into another app (FileProvider), swipe to delete with undo, pin, search. Handle side and length are adjustable. |
 
+![Stash](branding/stash-logo-card.png)
+
 ## Screens (WebView UI, Vite + vanilla JS)
 
 - **Onboarding** — live permission status, one CTA, honest copy about what Android allows.
@@ -75,6 +77,16 @@ cd android && ./gradlew assembleDebug
 Requires Node 24 (Capacitor 9 CLI) and Java 21. The APK is produced by
 `.github/workflows/build-apk.yml` on every push to `main` or `arena/**` and uploaded as the
 `app-debug` artifact.
+
+### Brand assets
+
+`branding/stash-logo-card.png` and `branding/stash-icon.png` are generated from the same
+code-drawn geometry as the launcher icon:
+
+```bash
+/tmp/fontenv/bin/python tools/make-logo.py   # SVG outlines from the bundled TTFs
+npm i --no-save sharp && node tools/render-logo.mjs
+```
 
 ### Local UI preview
 
