@@ -44,6 +44,9 @@ import kotlin.math.roundToInt
  * and the particle crumple. A single EditText is overlaid on the canvas for
  * search (a canvas cannot summon the IME on its own).
  */
+/** Panel geometry in screen pixels. */
+class ShelfGeometry(val w: Float, val h: Float, val searchRect: RectF)
+
 @SuppressLint("ViewConstructor")
 class ShelfView(
     context: Context,
@@ -235,7 +238,7 @@ class ShelfView(
         private val path = Path()
         private val bitmaps = HashMap<String, Bitmap?>()
 
-        private var visible = ArrayList<JSONObject>()
+        private var visible: MutableList<JSONObject> = mutableListOf()
         private var listTop = 0f
         private var listBottom = 0f
         private var cardH = 0f
@@ -316,7 +319,7 @@ class ShelfView(
             requestLayout()
         }
 
-        fun geometry(): Layout {
+        fun geometry(): ShelfGeometry {
             val w = width.toFloat().let { if (it <= 0f) resources.displayMetrics.widthPixels.toFloat() else it }
             val h = height.toFloat().let { if (it <= 0f) resources.displayMetrics.heightPixels.toFloat() else it }
             val panelW = min(w * 0.88f, dp(404f))
@@ -331,10 +334,8 @@ class ShelfView(
             cardH = dp(74f)
             cardGap = dp(9f)
             undoRect.set(panelRect.left + dp(16f), panelRect.bottom - dp(60f), panelRect.right - dp(16f), panelRect.bottom - dp(18f))
-            return Layout(w, h, RectF(searchRect))
+            return ShelfGeometry(w, h, RectF(searchRect))
         }
-
-        class Layout(val w: Float, val h: Float, val searchRect: RectF)
 
         private fun contentHeight(): Float = visible.size * (cardH + cardGap)
 
@@ -535,8 +536,9 @@ class ShelfView(
                     path.addRoundRect(r, dp(10f), dp(10f), Path.Direction.CW)
                     canvas.save()
                     canvas.clipPath(path)
-                    canvas.drawBitmap(bmp, null, r, fill.apply { alpha = (a * 255).toInt() })
-                    fill.alpha = 255
+                    fill.setAlpha((a * 255).toInt().coerceIn(0, 255))
+                    canvas.drawBitmap(bmp, null, r, fill)
+                    fill.setAlpha(255)
                     canvas.restore()
                     stroke.color = Skin.withAlpha(Skin.LINE, a)
                     canvas.drawRoundRect(r, dp(10f), dp(10f), stroke)
