@@ -32,7 +32,6 @@ jobs:
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
           ls -la $ANDROID_HOME/platforms/ 2>/dev/null || echo "No platforms dir"
-          # Install required SDK platforms
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" 2>&1 || true
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37" 2>&1 || true
       
@@ -47,11 +46,8 @@ jobs:
       
       - name: Override AGP to compatible version
         run: |
-          # Override AGP in all capacitor modules to use 8.7.3 (compatible with Gradle 8.x)
           find android node_modules/@capacitor -name "build.gradle" -exec sed -i "s/com.android.tools.build:gradle:9.4.1/com.android.tools.build:gradle:8.7.3/g" {} \;
-          # Also fix compileSdk defaults
           find node_modules/@capacitor -name "build.gradle" -exec sed -i "s/compileSdk = rootProject.hasProperty('compileSdkVersion') ? rootProject.ext.compileSdkVersion : 37/compileSdk = rootProject.hasProperty('compileSdkVersion') ? rootProject.ext.compileSdkVersion : 35/g" {} \;
-          find node_modules/@capacitor -name "build.gradle" -exec sed -i "s/minSdkVersion rootProject.hasProperty('minSdkVersion') ? rootProject.ext.minSdkVersion : 26/minSdkVersion rootProject.hasProperty('minSdkVersion') ? rootProject.ext.minSdkVersion : 26/g" {} \;
           echo "AGP override applied"
       
       - name: Setup Gradle
@@ -64,14 +60,22 @@ jobs:
           cd android
           gradle wrapper --gradle-version 8.11.1
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace 2>&1 | tee gradle-build.log
-          if [ ${PIPESTATUS[0]} -ne 0 ]; then
-            echo "::error::Gradle build failed"
-            grep -iE "error|FAILED|exception|Could not|incompatible" gradle-build.log | head -30 | while read line; do
-              echo "::error::$line"
-            done
-            exit 1
-          fi
+          ./gradlew assembleDebug --stacktrace --no-daemon 2>&1 | tee gradle-build.log
+          BUILD_STATUS=${PIPESTATUS[0]}
+          # Print last 200 lines for debugging
+          echo "=== LAST 200 LINES ==="
+          tail -200 gradle-build.log
+          echo "=== ERRORS ==="
+          grep -iE "error|FAILED|exception|Could not|incompatible|unresolved" gradle-build.log | head -40 || true
+          exit $BUILD_STATUS
+      
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: android/gradle-build.log
+          retention-days: 7
       
       - name: Upload APK
         if: success()
