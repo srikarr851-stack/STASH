@@ -53,24 +53,34 @@ jobs:
           gradle-version: "8.11.1"
       
       - name: Build APK
+        id: build-apk
+        continue-on-error: true
         run: |
           cd android
           gradle wrapper --gradle-version 8.11.1
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace --no-daemon 2>&1 | tee gradle-build.log
-          BUILD_STATUS=${PIPESTATUS[0]}
-          echo "Build exit code: $BUILD_STATUS"
-          # Find the APK
-          echo "Searching for APK..."
-          find . -name "*.apk" -type f 2>/dev/null
-          find . -name "*.apk" -type f -exec ls -la {} \;
-          if [ $BUILD_STATUS -ne 0 ]; then
-            echo "=== BUILD ERRORS ==="
-            grep -iE "error:|FAILED|exception|Could not" gradle-build.log | head -30
-            exit $BUILD_STATUS
+          ./gradlew assembleDebug --stacktrace --no-daemon > gradle-build.log 2>&1
+          echo "build_exit=$?" >> $GITHUB_OUTPUT
+      
+      - name: Show build result
+        run: |
+          echo "Build exit code: ${{ steps.build-apk.outputs.build_exit }}"
+          cd android
+          if [ -f gradle-build.log ]; then
+            echo "=== LAST 100 LINES ==="
+            tail -100 gradle-build.log
+            echo ""
+            echo "=== ERROR LINES ==="
+            grep -iE "error:|FAILED|exception|Could not|incompatible|unresolved" gradle-build.log | head -30 || echo "No matching error lines"
+          fi
+          echo "=== SEARCH FOR APK ==="
+          find android -name "*.apk" -type f 2>/dev/null || echo "No APK found"
+          # Fail the job if build failed
+          if [ "${{ steps.build-apk.outputs.build_exit }}" != "0" ]; then
+            exit 1
           fi
       
-      - name: Copy APK to known location
+      - name: Copy and upload APK
         run: |
           mkdir -p artifacts
           APK=$(find android -name "*.apk" -type f | head -1)
@@ -78,12 +88,11 @@ jobs:
             cp "$APK" artifacts/app-debug.apk
             ls -la artifacts/
           else
-            echo "No APK found!"
-            find android -name "build" -type d -exec ls -la {} \; 2>/dev/null | head -50
+            echo "::error::No APK found after build"
             exit 1
           fi
       
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
