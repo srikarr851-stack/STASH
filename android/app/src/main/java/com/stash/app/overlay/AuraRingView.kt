@@ -28,7 +28,7 @@ class AuraRingView(context: Context, private val prefs: StashPrefs) : View(conte
         private set
     var charging: Boolean = false
         private set
-    var fallback: Boolean = false
+    var isFallback: Boolean = false
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -97,8 +97,8 @@ class AuraRingView(context: Context, private val prefs: StashPrefs) : View(conte
         }
     }
 
-    fun setFallback(isFallback: Boolean) {
-        fallback = isFallback
+    fun setFallback(value: Boolean) {
+        isFallback = value
         requestLayout()
         invalidate()
     }
@@ -118,7 +118,7 @@ class AuraRingView(context: Context, private val prefs: StashPrefs) : View(conte
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        if (fallback) {
+        if (isFallback) {
             val w = (104 * resources.displayMetrics.density).toInt()
             val h = (34 * resources.displayMetrics.density).toInt()
             setMeasuredDimension(w, h)
@@ -133,7 +133,7 @@ class AuraRingView(context: Context, private val prefs: StashPrefs) : View(conte
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (fallback) drawPill(canvas) else drawRing(canvas)
+        if (isFallback) drawPill(canvas) else drawRing(canvas)
     }
 
     private fun drawRing(canvas: Canvas) {
