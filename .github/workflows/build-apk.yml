@@ -26,9 +26,6 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
       
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-      
       - name: Install dependencies
         run: npm install
       
@@ -43,7 +40,6 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon 2>&1 | tee gradle-build.log
-          echo "EXIT_CODE=${PIPESTATUS[0]}" >> $GITHUB_ENV
           echo "=== LAST 50 LINES ==="
           tail -50 gradle-build.log
           echo "=== APK SEARCH ==="
