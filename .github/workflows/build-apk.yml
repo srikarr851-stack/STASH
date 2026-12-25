@@ -32,8 +32,7 @@ jobs:
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
           ls -la $ANDROID_HOME/platforms/ 2>/dev/null || echo "No platforms dir"
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --list 2>&1 | grep "platforms;android-" | head -20 || true
-          # Install android-35 and 37 if not present
+          # Install required SDK platforms
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" 2>&1 || true
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37" 2>&1 || true
       
@@ -45,6 +44,15 @@ jobs:
       
       - name: Sync Capacitor
         run: npx cap sync android
+      
+      - name: Override AGP to compatible version
+        run: |
+          # Override AGP in all capacitor modules to use 8.7.3 (compatible with Gradle 8.x)
+          find android node_modules/@capacitor -name "build.gradle" -exec sed -i "s/com.android.tools.build:gradle:9.4.1/com.android.tools.build:gradle:8.7.3/g" {} \;
+          # Also fix compileSdk defaults
+          find node_modules/@capacitor -name "build.gradle" -exec sed -i "s/compileSdk = rootProject.hasProperty('compileSdkVersion') ? rootProject.ext.compileSdkVersion : 37/compileSdk = rootProject.hasProperty('compileSdkVersion') ? rootProject.ext.compileSdkVersion : 35/g" {} \;
+          find node_modules/@capacitor -name "build.gradle" -exec sed -i "s/minSdkVersion rootProject.hasProperty('minSdkVersion') ? rootProject.ext.minSdkVersion : 26/minSdkVersion rootProject.hasProperty('minSdkVersion') ? rootProject.ext.minSdkVersion : 26/g" {} \;
+          echo "AGP override applied"
       
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -59,7 +67,7 @@ jobs:
           ./gradlew assembleDebug --stacktrace 2>&1 | tee gradle-build.log
           if [ ${PIPESTATUS[0]} -ne 0 ]; then
             echo "::error::Gradle build failed"
-            grep -i "error\|FAILED\|exception\|Could not" gradle-build.log | head -30 | while read line; do
+            grep -iE "error|FAILED|exception|Could not|incompatible" gradle-build.log | head -30 | while read line; do
               echo "::error::$line"
             done
             exit 1
