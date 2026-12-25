@@ -34,36 +34,31 @@ jobs:
       - name: Prepare Android SDK
         shell: bash
         run: |
+          set +e
+          note() { while IFS= read -r l; do [ -n "$l" ] && echo "::notice::$l"; done; return 0; }
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          note() { while IFS= read -r l; do [ -n "$l" ] && echo "::notice::$l"; done; }
           echo "SDK_ROOT=$SDK_ROOT" | note
-          ls "$SDK_ROOT" 2>&1 | note || true
-          echo "--- platforms ---" | note
-          ls "$SDK_ROOT/platforms" 2>&1 | note || true
-          echo "--- build-tools ---" | note
-          ls "$SDK_ROOT/build-tools" 2>&1 | note || true
-          SDKMAN=$(command -v sdkmanager 2>/dev/null || true)
+          ls "$SDK_ROOT" 2>&1 | note
+          echo "platforms: $(ls "$SDK_ROOT/platforms" 2>/dev/null | tr '\n' ' ')" | note
+          echo "build-tools: $(ls "$SDK_ROOT/build-tools" 2>/dev/null | tr '\n' ' ')" | note
+          SDKMAN="$(command -v sdkmanager 2>/dev/null)"
           if [ -z "$SDKMAN" ]; then
-            SDKMAN=$(ls "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
+            SDKMAN="$(ls "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
           fi
           echo "sdkmanager=${SDKMAN:-none}" | note
-          NEED=$(grep -oE 'compileSdkVersion[[:space:]]*=[[:space:]]*[0-9]+' android/variables.gradle | grep -oE '[0-9]+$')
+          NEED="$(grep -oE 'compileSdkVersion[[:space:]]*=[[:space:]]*[0-9]+' android/variables.gradle | grep -oE '[0-9]+$')"
           echo "compileSdk=$NEED" | note
-          if [ -n "$SDKMAN" ]; then
-            yes 2>/dev/null | "$SDKMAN" --sdk_root="$SDK_ROOT" --licenses > licenses.log 2>&1 || true
-            "$SDKMAN" --sdk_root="$SDK_ROOT" --list 2>/dev/null | grep -E "platforms;android-3[0-9]" | sort -u | head -14 | note || true
+          if [ -n "$SDKMAN" ] && [ -n "$NEED" ]; then
+            yes 2>/dev/null | "$SDKMAN" --sdk_root="$SDK_ROOT" --licenses > licenses.log 2>&1
+            "$SDKMAN" --sdk_root="$SDK_ROOT" --list 2>/dev/null | grep -E "platforms;android-3[0-9]" | sort -u | head -14 | note
             yes 2>/dev/null | "$SDKMAN" --sdk_root="$SDK_ROOT" --install "platforms;android-$NEED" "build-tools;$NEED.0.0" > sdk-install.log 2>&1
-            RC=$?
-            echo "sdkmanager install exit=$RC" | note
-            if [ "$RC" -ne 0 ]; then
-              tail -n 20 sdk-install.log | note || true
-            fi
-          else
-            echo "::warning::no sdkmanager, relying on AGP auto-download"
+            echo "sdkmanager exit=$?" | note
+            tail -n 8 sdk-install.log | note
           fi
-          ls "$SDK_ROOT/platforms" 2>&1 | note || true
+          echo "platforms-now: $(ls "$SDK_ROOT/platforms" 2>/dev/null | tr '\n' ' ')" | note
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          exit 0
 
       - name: Install npm dependencies
         shell: bash
