@@ -106,8 +106,7 @@ $(tail -100 gradle-build.log)
 "
               gh issue create \
                 --title "CI Build Failure $(date +%Y-%m-%d_%H:%M)" \
-                --body "$BODY" \
-                --label "ci-failure" 2>/dev/null || echo "Could not create issue"
+                --body "$BODY" 2>&1 || echo "Could not create issue"
               
               exit 1
             fi
