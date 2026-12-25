@@ -13,7 +13,6 @@ class BootReceiver : BroadcastReceiver() {
             val anyEnabled = prefs.getBoolean("juiceDropEnabled", false) ||
                     prefs.getBoolean("auraRingEnabled", false) ||
                     prefs.getBoolean("stashEnabled", false)
-            
             if (anyEnabled) {
                 val serviceIntent = Intent(context, StashService::class.java)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

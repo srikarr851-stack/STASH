@@ -17,7 +17,6 @@ import com.stash.app.overlays.ChargingAnimationOverlay
 import com.stash.app.overlays.EdgeShelfOverlay
 
 class StashService : Service() {
-
     companion object {
         const val CHANNEL_ID = "stash_service_channel"
         const val NOTIFICATION_ID = 1
@@ -27,7 +26,6 @@ class StashService : Service() {
     private var chargingAnimationOverlay: ChargingAnimationOverlay? = null
     private var auraRingOverlay: AuraRingOverlay? = null
     private var edgeShelfOverlay: EdgeShelfOverlay? = null
-
     private var currentBatteryLevel = 0
     private var isCharging = false
 
@@ -37,9 +35,7 @@ class StashService : Service() {
                 Intent.ACTION_POWER_CONNECTED -> {
                     isCharging = true
                     updateBatteryLevel(context)
-                    if (isJuiceDropEnabled()) {
-                        showChargingAnimation()
-                    }
+                    if (isJuiceDropEnabled()) showChargingAnimation()
                 }
                 Intent.ACTION_POWER_DISCONNECTED -> {
                     isCharging = false
@@ -57,34 +53,23 @@ class StashService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        val notification = createNotification()
-        startForeground(NOTIFICATION_ID, notification)
-
+        startForeground(NOTIFICATION_ID, createNotification())
         val filter = IntentFilter()
         filter.addAction(Intent.ACTION_POWER_CONNECTED)
         filter.addAction(Intent.ACTION_POWER_DISCONNECTED)
         filter.addAction(Intent.ACTION_BATTERY_CHANGED)
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(powerReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
             registerReceiver(powerReceiver, filter)
         }
-
         initializeOverlays()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            "REFRESH" -> {
-                destroyOverlays()
-                initializeOverlays()
-            }
-            "STOP" -> {
-                destroyOverlays()
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
-            }
+            "REFRESH" -> { destroyOverlays(); initializeOverlays() }
+            "STOP" -> { destroyOverlays(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
         }
         return START_STICKY
     }
@@ -93,86 +78,65 @@ class StashService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
-        try {
-            unregisterReceiver(powerReceiver)
-        } catch (e: Exception) {
-            // Ignore
-        }
+        try { unregisterReceiver(powerReceiver) } catch (e: Exception) {}
         destroyOverlays()
     }
 
     private fun initializeOverlays() {
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-
         if (prefs.getBoolean("juiceDropEnabled", false)) {
             chargingAnimationOverlay = ChargingAnimationOverlay(this)
         }
-
         if (prefs.getBoolean("auraRingEnabled", false)) {
             auraRingOverlay = AuraRingOverlay(this)
             auraRingOverlay?.update(currentBatteryLevel, isCharging)
         }
-
         if (prefs.getBoolean("stashEnabled", false)) {
             edgeShelfOverlay = EdgeShelfOverlay(this)
         }
     }
 
     private fun destroyOverlays() {
-        chargingAnimationOverlay?.destroy()
-        chargingAnimationOverlay = null
-        auraRingOverlay?.destroy()
-        auraRingOverlay = null
-        edgeShelfOverlay?.destroy()
-        edgeShelfOverlay = null
+        chargingAnimationOverlay?.destroy(); chargingAnimationOverlay = null
+        auraRingOverlay?.destroy(); auraRingOverlay = null
+        edgeShelfOverlay?.destroy(); edgeShelfOverlay = null
     }
 
-    private fun isJuiceDropEnabled(): Boolean {
-        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getBoolean("juiceDropEnabled", false)
-    }
+    private fun isJuiceDropEnabled(): Boolean =
+        getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean("juiceDropEnabled", false)
 
     private fun showChargingAnimation() {
-        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val theme = prefs.getString("juiceDropTheme", "neon-liquid") ?: "neon-liquid"
+        val theme = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString("juiceDropTheme", "neon-liquid") ?: "neon-liquid"
         chargingAnimationOverlay?.show(theme, currentBatteryLevel)
     }
 
     private fun updateBatteryLevel(context: Context) {
         val ifilter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
-        val batteryStatus = context.registerReceiver(null, ifilter)
-        val level = batteryStatus?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0
-        val scale = batteryStatus?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val bs = context.registerReceiver(null, ifilter)
+        val level = bs?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0
+        val scale = bs?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
         currentBatteryLevel = if (scale > 0) (level * 100) / scale else level
-        val status = batteryStatus?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
-        isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING
+        isCharging = bs?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) == BatteryManager.BATTERY_STATUS_CHARGING
     }
 
-    private fun updateAuraRing() {
-        auraRingOverlay?.update(currentBatteryLevel, isCharging)
-    }
+    private fun updateAuraRing() { auraRingOverlay?.update(currentBatteryLevel, isCharging) }
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                getString(R.string.notification_channel_name),
-                NotificationManager.IMPORTANCE_LOW
-            )
-            channel.description = getString(R.string.notification_channel_description)
-            channel.setShowBadge(false)
-            val manager = getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(channel)
+            val ch = NotificationChannel(CHANNEL_ID, "Stash Service", NotificationManager.IMPORTANCE_LOW)
+            ch.description = "Keeps Stash features running"
+            ch.setShowBadge(false)
+            getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
         }
     }
 
-    private fun createNotification(): Notification {
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+    private fun createNotification(): Notification =
+        NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Stash Active")
             .setContentText("Enhancing your phone experience")
             .setSmallIcon(android.R.drawable.ic_menu_compass)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
             .build()
-    }
 }
