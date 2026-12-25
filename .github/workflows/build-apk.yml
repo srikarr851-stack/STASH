@@ -12,6 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     
     steps:
       - name: Checkout
@@ -62,37 +63,71 @@ jobs:
           ./gradlew assembleDebug --stacktrace --no-daemon > gradle-build.log 2>&1
           echo "build_exit=$?" >> $GITHUB_OUTPUT
       
-      - name: Show build result
+      - name: Report and handle build result
         run: |
-          echo "Build exit code: ${{ steps.build-apk.outputs.build_exit }}"
+          BUILD_EXIT="${{ steps.build-apk.outputs.build_exit }}"
+          echo "Build exit code: $BUILD_EXIT"
+          
           cd android
           if [ -f gradle-build.log ]; then
+            # Show last 100 lines
             echo "=== LAST 100 LINES ==="
             tail -100 gradle-build.log
             echo ""
-            echo "=== ERROR LINES ==="
-            grep -iE "error:|FAILED|exception|Could not|incompatible|unresolved" gradle-build.log | head -30 || echo "No matching error lines"
+            
+            # Extract errors
+            ERRORS=$(grep -iE "error:|FAILED|exception|Could not|incompatible|unresolved" gradle-build.log | head -30 || echo "No matching error lines")
+            echo "=== ERRORS ==="
+            echo "$ERRORS"
+            
+            # Search for APK
+            echo "=== APK SEARCH ==="
+            find . -name "*.apk" -type f 2>/dev/null || echo "No APK found in android/"
+            find .. -name "*.apk" -type f 2>/dev/null || echo "No APK found in repo root"
+            
+            # If build failed, create a file with errors and fail
+            if [ "$BUILD_EXIT" != "0" ]; then
+              # Write errors to a file for potential issue creation
+              echo "$ERRORS" > /tmp/errors.txt
+              tail -100 gradle-build.log > /tmp/tail.txt
+              
+              # Create an issue with the build errors
+              BODY="## Build Exit Code: $BUILD_EXIT
+
+## Error Lines
+\`\`\`
+$ERRORS
+\`\`\`
+
+## Last 100 Lines
+\`\`\`
+$(tail -100 gradle-build.log)
+\`\`\`
+"
+              gh issue create \
+                --title "CI Build Failure $(date +%Y-%m-%d_%H:%M)" \
+                --body "$BODY" \
+                --label "ci-failure" 2>/dev/null || echo "Could not create issue"
+              
+              exit 1
+            fi
           fi
-          echo "=== SEARCH FOR APK ==="
-          find android -name "*.apk" -type f 2>/dev/null || echo "No APK found"
-          # Fail the job if build failed
-          if [ "${{ steps.build-apk.outputs.build_exit }}" != "0" ]; then
-            exit 1
-          fi
-      
-      - name: Copy and upload APK
-        run: |
-          mkdir -p artifacts
-          APK=$(find android -name "*.apk" -type f | head -1)
+          
+          # Build succeeded, copy APK
+          mkdir -p ../artifacts
+          APK=$(find . -name "*.apk" -type f | head -1)
           if [ -n "$APK" ]; then
-            cp "$APK" artifacts/app-debug.apk
-            ls -la artifacts/
+            cp "$APK" ../artifacts/app-debug.apk
+            echo "APK copied to artifacts/"
+            ls -la ../artifacts/
           else
-            echo "::error::No APK found after build"
+            echo "::error::No APK found"
+            find . -path "*/build/*" -type d | head -20
             exit 1
           fi
       
       - name: Upload APK artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
