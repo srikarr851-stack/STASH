@@ -30,7 +30,6 @@ jobs:
       
       - name: Check Android SDK
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" 2>&1 || true
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37" 2>&1 || true
       
@@ -47,9 +46,6 @@ jobs:
         run: |
           find android node_modules/@capacitor -name "build.gradle" -exec sed -i "s/com.android.tools.build:gradle:9.4.1/com.android.tools.build:gradle:8.7.3/g" {} \;
           find node_modules/@capacitor -name "build.gradle" -exec sed -i "s/compileSdk = rootProject.hasProperty('compileSdkVersion') ? rootProject.ext.compileSdkVersion : 37/compileSdk = rootProject.hasProperty('compileSdkVersion') ? rootProject.ext.compileSdkVersion : 35/g" {} \;
-          echo "AGP override applied"
-          # Show what we changed
-          grep -r "com.android.tools.build:gradle" android/ node_modules/@capacitor/ --include="build.gradle" | head -10
       
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -57,40 +53,39 @@ jobs:
           gradle-version: "8.11.1"
       
       - name: Build APK
-        id: build-apk
-        continue-on-error: true
         run: |
           cd android
           gradle wrapper --gradle-version 8.11.1
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace --no-daemon 2>&1 | tee gradle-build.log
           BUILD_STATUS=${PIPESTATUS[0]}
-          echo "build_status=$BUILD_STATUS" >> $GITHUB_OUTPUT
-          # Save last 150 lines to a file for the next step
-          tail -150 gradle-build.log > /tmp/build-log-tail.txt
-          # Save errors to a file
-          grep -iE "error:|FAILED|exception|Could not|incompatible|unresolved|cannot find" gradle-build.log > /tmp/build-errors.txt 2>&1 || true
-          exit $BUILD_STATUS
+          echo "Build exit code: $BUILD_STATUS"
+          # Find the APK
+          echo "Searching for APK..."
+          find . -name "*.apk" -type f 2>/dev/null
+          find . -name "*.apk" -type f -exec ls -la {} \;
+          if [ $BUILD_STATUS -ne 0 ]; then
+            echo "=== BUILD ERRORS ==="
+            grep -iE "error:|FAILED|exception|Could not" gradle-build.log | head -30
+            exit $BUILD_STATUS
+          fi
       
-      - name: Report build errors
-        if: steps.build-apk.outputs.build_status != '0'
+      - name: Copy APK to known location
         run: |
-          echo "=== BUILD ERRORS ==="
-          cat /tmp/build-errors.txt 2>/dev/null || echo "No error lines found"
-          echo ""
-          echo "=== LAST 150 LINES ==="
-          cat /tmp/build-log-tail.txt 2>/dev/null || echo "No log tail found"
-          echo ""
-          echo "=== Create GitHub issue with errors ==="
-          ERRORS=$(cat /tmp/build-errors.txt 2>/dev/null || echo "No errors captured")
-          TAIL=$(cat /tmp/build-log-tail.txt 2>/dev/null || echo "No tail captured")
-          gh issue create --title "Build failed: $(date +%Y-%m-%d)" --body "## Build Errors\n\`\`\`\n$ERRORS\n\`\`\`\n\n## Last 150 lines\n\`\`\`\n$TAIL\n\`\`\`" --label "bug" 2>&1 || true
-          exit 1
+          mkdir -p artifacts
+          APK=$(find android -name "*.apk" -type f | head -1)
+          if [ -n "$APK" ]; then
+            cp "$APK" artifacts/app-debug.apk
+            ls -la artifacts/
+          else
+            echo "No APK found!"
+            find android -name "build" -type d -exec ls -la {} \; 2>/dev/null | head -50
+            exit 1
+          fi
       
       - name: Upload APK
-        if: steps.build-apk.outputs.build_status == '0'
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: artifacts/app-debug.apk
           retention-days: 30
