@@ -107,6 +107,10 @@ export function createLibrary(ctx) {
     // copy on tap
     node.addEventListener("click", async (e) => {
       if (e.target.closest(".pin")) return;
+      if (node.dataset.swiped === "1") {
+        delete node.dataset.swiped;
+        return;
+      }
       const r = node.getBoundingClientRect();
       burst(e.clientX || r.left + r.width / 2, e.clientY || r.top + r.height / 2, { color: item.type === "link" ? "cyan" : "lime", count: 9, speed: 160 });
       if (item.type === "image") {
@@ -168,6 +172,7 @@ export function createLibrary(ctx) {
       if (!dragging) return;
       dragging = false;
       node.style.transition = "";
+      if (decided === "x" && Math.abs(dx) > 12) node.dataset.swiped = "1";
       if (decided === "x" && dx < -96) {
         removeItem(item, node);
         return;

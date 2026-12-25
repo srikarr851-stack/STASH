@@ -31,34 +31,45 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Setup Android SDK tools
-        uses: android-actions/setup-android@v3
-        with:
-          accept-android-sdk-licenses: true
-
-      - name: Install SDK platform matching compileSdk
+      - name: Prepare Android SDK
         shell: bash
         run: |
           set -o pipefail
-          SDK=$(grep -oE 'compileSdkVersion[[:space:]]*=[[:space:]]*[0-9]+' android/variables.gradle | grep -oE '[0-9]+$')
-          echo "compileSdk=$SDK"
-          echo "::notice::compileSdk=$SDK"
-          sdkmanager --list 2>/dev/null | grep -E "platforms;android-3[0-9]" | head -20 | sed 's/^/FOUND: /' || true
-          if sdkmanager --list 2>/dev/null | grep -qE "platforms;android-$SDK([[:space:]]|$)"; then
-            echo "::notice::platform android-$SDK is available"
-          else
-            echo "::warning::platform android-$SDK not listed, trying install anyway"
+          note() { while IFS= read -r l; do [ -n "$l" ] && echo "::notice::$l"; done; }
+          echo "ANDROID_HOME=${ANDROID_HOME:-unset}" | note
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-unset}" | note
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "using SDK_ROOT=$SDK_ROOT" | note
+          ls "$SDK_ROOT" 2>&1 | note
+          echo "--- platforms ---" | note
+          ls "$SDK_ROOT/platforms" 2>&1 | note
+          echo "--- build-tools ---" | note
+          ls "$SDK_ROOT/build-tools" 2>&1 | note
+          which sdkmanager 2>&1 | note
+          SDKMAN=$(command -v sdkmanager || true)
+          if [ -z "$SDKMAN" ]; then
+            SDKMAN=$(ls "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
           fi
-          yes | sdkmanager --install "platforms;android-$SDK" > sdk-install.log 2>&1 || {
-            echo "::error::sdkmanager could not install platforms;android-$SDK"
-            tail -n 25 sdk-install.log | while IFS= read -r l; do echo "::error::$l"; done
-            exit 1
-          }
-          yes | sdkmanager --install "build-tools;$SDK.0.0" > bt-install.log 2>&1 || {
-            echo "::warning::build-tools;$SDK.0.0 not installed, AGP may download it"
-            tail -n 5 bt-install.log | while IFS= read -r l; do echo "::notice::$l"; done
-          }
-          echo "::notice::SDK ready"
+          echo "sdkmanager=$SDKMAN" | note
+          if [ -z "$SDKMAN" ]; then
+            echo "::warning::sdkmanager not found; relying on AGP auto-download"
+          else
+            yes | "$SDKMAN" --sdk_root="$SDK_ROOT" --licenses > licenses.log 2>&1 || true
+            NEED=$(grep -oE 'compileSdkVersion[[:space:]]*=[[:space:]]*[0-9]+' android/variables.gradle | grep -oE '[0-9]+$')
+            echo "compileSdk=$NEED" | note
+            "$SDKMAN" --sdk_root="$SDK_ROOT" --list 2>/dev/null | grep -E "platforms;android-3[0-9]" | sort -u | head -20 | note
+            yes | "$SDKMAN" --sdk_root="$SDK_ROOT" --install "platforms;android-$NEED" > sdk-install.log 2>&1 || {
+              echo "::error::could not install platforms;android-$NEED"
+              tail -n 20 sdk-install.log | note
+            }
+            yes | "$SDKMAN" --sdk_root="$SDK_ROOT" --install "platform-tools" "build-tools;$NEED.0.0" > bt-install.log 2>&1 || {
+              echo "::warning::build-tools;$NEED.0.0 unavailable, letting AGP pick"
+              tail -n 8 bt-install.log | note
+            }
+          fi
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          ls "$SDK_ROOT/platforms" 2>&1 | note
 
       - name: Install npm dependencies
         shell: bash

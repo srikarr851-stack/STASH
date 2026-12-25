@@ -183,6 +183,7 @@ export function sheet({ title, body, confirm = "Got it", cancel = null, onConfir
       </div>
     </div>`);
   document.body.append(backdrop, el);
+  const tf = (v) => (window.innerWidth >= 560 ? `translate(-50%, ${v}px)` : `translateY(${v}px)`);
   const s = springStyle(el, { y: 0 });
   const bd = springOn({ from: 0, to: 1, stiffness: 260, damping: 26, onUpdate: (v) => (backdrop.style.opacity = v) });
   requestAnimationFrame(() => {
@@ -194,7 +195,7 @@ export function sheet({ title, body, confirm = "Got it", cancel = null, onConfir
       stiffness: 300,
       damping: 26,
       mass: 1.1,
-      onUpdate: (v) => (el.style.transform = `translateY(${v}px)`),
+      onUpdate: (v) => (el.style.transform = tf(v)),
     });
   });
   const close = (cb) => {
@@ -204,7 +205,7 @@ export function sheet({ title, body, confirm = "Got it", cancel = null, onConfir
       to: 460,
       stiffness: 320,
       damping: 30,
-      onUpdate: (v) => (el.style.transform = `translateY(${v}px)`),
+      onUpdate: (v) => (el.style.transform = tf(v)),
     });
     springOn({ from: 1, to: 0, stiffness: 300, damping: 30, onUpdate: (v) => (backdrop.style.opacity = v) });
     setTimeout(() => {
