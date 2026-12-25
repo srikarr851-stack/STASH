@@ -6,6 +6,8 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 5173,
     strictPort: false,
+    // the preview proxy runs on a *.e2b.app host
+    allowedHosts: [".e2b.app", "localhost", "127.0.0.1"],
   },
   build: {
     target: "es2020",

@@ -140,8 +140,9 @@ export function createOnboarding(ctx, { onDone }) {
   pressable(cta, {
     color: "lime",
     onPress: async () => {
-      const st = state.status;
       try {
+        await ctx.refreshStatus();
+        const st = state.status;
         if (!st.overlay) {
           await bridge.requestOverlay();
           toast("Flip the Stash switch, then come back", { duration: 4200 });

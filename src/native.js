@@ -57,7 +57,7 @@ function localStatus() {
     serviceRunning: local.serviceRunning,
     hasCutout: false,
     cutout: { x: -1, y: -1, w: 0, h: 0 },
-    config: { ...local.config, onboarded: true },
+    config: { ...local.config },
     itemCount: local.items.length,
     battery: navigator.getBattery ? 0 : 0,
   };
@@ -257,8 +257,13 @@ export const bridge = {
 
   async battery() {
     if (!isAndroid) {
-      const b = await navigator.getBattery?.().catch(() => null);
-      return { level: b ? Math.round(b.level * 100) : 72, charging: b ? b.charging : true };
+      let b = null;
+      try {
+        b = navigator.getBattery ? await navigator.getBattery() : null;
+      } catch {
+        b = null;
+      }
+      return { level: b ? Math.round(b.level * 100) : 72, charging: b ? !!b.charging : true };
     }
     return Native.battery();
   },
